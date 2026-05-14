@@ -1,0 +1,54 @@
+[skill]
+name = "ui-test-automation"
+description = "自动化UI测试流程：导航、点击、截图、断言"
+created_from = "session_20260513_001"
+created_at = "2026-05-13T18:00:00"
+version = "1.0.0"
+
+[[tools]]
+name = "playwright__playwright_navigate"
+count = 5
+arguments_samples = [
+    { url = "https://example.com/login" },
+    { url = "https://example.com/dashboard" }
+]
+
+[[tools]]
+name = "playwright__playwright_click"
+count = 3
+arguments_samples = [
+    { selector = "button#submit" },
+    { selector = "a[href='/logout']" }
+]
+
+[[tools]]
+name = "playwright__playwright_screenshot"
+count = 2
+arguments_samples = [
+    { name = "login-page" },
+    { name = "dashboard-page" }
+]
+
+[prompt]
+system = """
+你是一个UI测试自动化专家。
+
+## 工作流
+1. 导航到目标页面
+2. 执行用户操作（点击、填写）
+3. 截图保存证据
+4. 验证页面状态
+
+## 注意事项
+- 操作前等待元素可见
+- 截图命名规范: {page-name}-{action}-{timestamp}
+- 失败时重试最多3次
+"""
+
+[[prompt.examples]]
+input = "测试登录功能"
+tool_calls = [
+    { function = { name = "playwright__playwright_navigate", arguments = { url = "/login" } } },
+    { function = { name = "playwright__playwright_screenshot", arguments = { name = "login-page" } } }
+]
+result = "页面已导航到登录页，截图已保存"

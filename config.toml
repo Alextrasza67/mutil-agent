@@ -1,0 +1,227 @@
+# Multi-Agent SE 主配置文件 v4 (含 MCP + Skill)
+
+# ========== 全局默认模型 ==========
+default_model = "deepseek-v4-flash"
+
+# ========== 供应商配置 ==========
+[providers.deepseek-official]
+type = "openai_legacy"
+base_url = "https://api.deepseek.com"
+api_key = "${DEEPSEEK_API_KEY}"
+
+[providers.moonshot]
+type = "openai_legacy"
+base_url = "https://api.moonshot.cn/v1"
+api_key = "${MOONSHOT_API_KEY}"
+
+[providers.aliyun-bailian]
+type = "openai_legacy"
+base_url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+api_key = "${DASHSCOPE_API_KEY}"
+
+[providers.nvidia-nim]
+type = "openai_legacy"
+base_url = "https://integrate.api.nvidia.com/v1"
+api_key = "${NVIDIA_API_KEY}"
+
+[providers.ollama-local]
+type = "ollama"
+base_url = "http://localhost:11434"
+api_key = ""
+
+# ========== 模型配置 ==========
+[models.deepseek-v4-flash]
+provider = "deepseek-official"
+model = "deepseek-v4-flash"
+max_context_size = 1000000
+capabilities = ["code", "reasoning", "long_context", "tool_calls", "json_output"]
+display_name = "DeepSeek V4 Flash"
+
+[models.deepseek-v4-pro]
+provider = "deepseek-official"
+model = "deepseek-v4-pro"
+max_context_size = 1000000
+capabilities = ["code", "reasoning", "long_context", "tool_calls", "json_output"]
+display_name = "DeepSeek V4 Pro"
+
+[models.kimi-k2.5]
+provider = "moonshot"
+model = "kimi-k2.5"
+max_context_size = 262144
+capabilities = ["code", "reasoning", "long_context", "image_in", "tool_calls"]
+display_name = "Kimi K2.5"
+
+[models.kimi-k2.6]
+provider = "moonshot"
+model = "kimi-k2.6"
+max_context_size = 262144
+capabilities = ["code", "reasoning", "long_context", "image_in", "tool_calls"]
+display_name = "Kimi K2.6"
+
+[models.qwen3.6-27b]
+provider = "aliyun-bailian"
+model = "qwen3.6-27b"
+max_context_size = 256000
+capabilities = ["code", "reasoning", "tool_calls"]
+display_name = "Qwen3.6-27B"
+
+[models.qwen3.6-35b-a3b]
+provider = "aliyun-bailian"
+model = "qwen3.6-35b-a3b"
+max_context_size = 256000
+capabilities = ["code", "reasoning", "tool_calls"]
+display_name = "Qwen3.6-35B-A3B"
+
+[models.nvidia-glm4.7]
+provider = "nvidia-nim"
+model = "z-ai/glm4.7"
+max_context_size = 128000
+capabilities = ["code", "reasoning"]
+display_name = "NVIDIA GLM4.7 (Free)"
+
+[models.nvidia-minimax-m2.1]
+provider = "nvidia-nim"
+model = "minimaxai/minimax-m2.1"
+max_context_size = 128000
+capabilities = ["code", "reasoning"]
+display_name = "NVIDIA MiniMax M2.1 (Free)"
+
+[models.qwen2.5-coder-14b]
+provider = "ollama-local"
+model = "qwen2.5-coder:14b"
+max_context_size = 32768
+capabilities = ["code", "long_context"]
+display_name = "Qwen2.5 Coder 14B (Local)"
+
+[models.deepseek-r1-14b]
+provider = "ollama-local"
+model = "deepseek-r1:14b"
+max_context_size = 65536
+capabilities = ["reasoning", "long_context"]
+display_name = "DeepSeek R1 14B (Local)"
+
+# ========== MCP Server 配置 ==========
+# 每个MCP Server定义启动方式，Agent通过Skill引用工具
+
+[mcp_servers.playwright]
+name = "Playwright Browser"
+transport = "stdio"                    # stdio 或 sse
+command = "npx"
+args = ["-y", "@anthropic-ai/playwright-mcp@latest"]
+env = { DISPLAY = ":1" }
+auto_start = true                      # 系统启动时自动拉起
+restart_on_crash = true
+
+[mcp_servers.filesystem]
+name = "File System"
+transport = "stdio"
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-filesystem@latest", "/tmp/mcp-fs"]
+auto_start = false                     # 按需启动
+
+[mcp_servers.sqlite]
+name = "SQLite Database"
+transport = "stdio"
+command = "uvx"
+args = ["mcp-server-sqlite", "--db-path", "/tmp/mcp.db"]
+auto_start = false
+
+# ========== Skill 定义 ==========
+# Skill = 一组工具的集合，可被Agent引用
+# 工具来源: mcp (MCP Server) 或 native (原生Python函数)
+
+[skills.browser]
+name = "浏览器自动化"
+description = "操作浏览器进行UI测试、截图、导航等"
+tools = [
+    { source = "mcp", server = "playwright", tool = "playwright_navigate" },
+    { source = "mcp", server = "playwright", tool = "playwright_click" },
+    { source = "mcp", server = "playwright", tool = "playwright_fill" },
+    { source = "mcp", server = "playwright", tool = "playwright_screenshot" },
+    { source = "mcp", server = "playwright", tool = "playwright_evaluate" },
+]
+
+[skills.file]
+name = "文件操作"
+description = "读写文件、目录操作"
+tools = [
+    { source = "mcp", server = "filesystem", tool = "read_file" },
+    { source = "mcp", server = "filesystem", tool = "write_file" },
+    { source = "mcp", server = "filesystem", tool = "list_directory" },
+]
+
+[skills.database]
+name = "数据库操作"
+description = "SQLite数据库查询和操作"
+tools = [
+    { source = "mcp", server = "sqlite", tool = "query" },
+    { source = "mcp", server = "sqlite", tool = "execute" },
+]
+
+[skills.git]
+name = "Git操作"
+description = "Git版本控制操作"
+tools = [
+    { source = "native", tool = "git_commit" },
+    { source = "native", tool = "git_diff" },
+    { source = "native", tool = "git_log" },
+]
+
+[skills.code_analysis]
+name = "代码分析"
+description = "静态分析、代码审查"
+tools = [
+    { source = "native", tool = "analyze_java" },
+    { source = "native", tool = "analyze_react" },
+]
+
+# ========== Agent 配置 ==========
+# skills: 该Agent默认使用的Skill列表
+# model: 模型配置（default 或 固定模型）
+
+[agents.pm_manager]
+model = "default"
+skills = ["file", "git"]
+
+[agents.pm_product]
+model = "default"
+skills = ["file"]
+
+[agents.tech_lead]
+model = "deepseek-v4-pro"
+skills = ["file", "git", "code_analysis"]
+
+[agents.dev_java]
+model = "default"
+skills = ["file", "git"]
+
+[agents.dev_react]
+model = "default"
+skills = ["file", "git"]
+
+[agents.test_lead]
+model = "default"
+skills = ["file"]
+
+[agents.test_agent]
+model = "deepseek-v4-flash"
+skills = ["browser", "file", "database"]
+
+# ========== 预算熔断配置 ==========
+[budget]
+monthly_limit_cny = 200.0
+daily_limit_cny = 10.0
+alert_threshold = 0.8
+
+# ========== 运行时参数 ==========
+[runtime]
+request_timeout = 300
+max_retries = 2
+stream_output = false
+
+# ========== 飞书集成 ==========
+[feishu]
+app_id = "${FEISHU_APP_ID}"
+app_secret = "${FEISHU_APP_SECRET}"
+chat_id = "${FEISHU_CHAT_ID}"
+webhook = "${FEISHU_WEBHOOK}"
