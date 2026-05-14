@@ -1,4 +1,8 @@
-# Multi-Agent Software Engineering System v4
+# Multi-Agent Software Engineering System 
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+
 
 基于AI多Agent协作的软件项目开发系统，支持 **MCP工具调用** + **Skill自动创建**。
 
